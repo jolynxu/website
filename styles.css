@@ -33,9 +33,9 @@
 }
 
 :root {
-  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-  --col: 720px;
+  --sans: var(--mono);   /* one mono face throughout */
+  --col: 780px;
 }
 
 /* ───────── Base ───────── */
@@ -47,8 +47,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
@@ -78,13 +78,13 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
 
 .bar-inner {
   position: relative;
-  height: 48px;
+  height: 42px;
   padding: 0 28px;   /* full width: links at the far left, toggle at the far right */
   display: flex;
   align-items: center;
   gap: 24px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: .04em;
 }
 
@@ -173,17 +173,17 @@ main {
   width: 100%;
   max-width: var(--col);
   margin: 0 auto;
-  padding: 72px 24px 96px;
+  padding: 52px 24px 96px;
 }
 
-.section { margin-top: 72px; }
+.section { margin-top: 52px; }
 
 /* Small mono label with a hairline running to the edge */
 .label {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 400;
@@ -205,24 +205,24 @@ main {
 
 /* ───────── Intro ───────── */
 .intro h1 {
-  font-size: clamp(32px, 6vw, 44px);
+  font-size: clamp(26px, 5vw, 32px);
   font-weight: 500;
-  letter-spacing: -.025em;
+  letter-spacing: -.02em;
   line-height: 1.1;
   color: var(--bright);
 }
 
 /* Spec strip: three columns, label above value, hairlines between */
 .facts {
-  margin-top: 32px;
+  margin-top: 24px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.55;
 }
-.facts > div { padding: 14px 20px; }
+.facts > div { padding: 12px 18px; }
 .facts > div:first-child { padding-left: 0; }
 .facts > div + div { border-left: 1px solid var(--border); }
 .facts dt {
@@ -231,7 +231,7 @@ main {
   gap: 8px;
   margin-bottom: 6px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: .06em;
   color: var(--muted);
 }
@@ -244,7 +244,7 @@ main {
   display: block;
   width: fit-content;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.6;
 }
@@ -286,8 +286,8 @@ main {
 }
 
 /* ───────── Prose ───────── */
-.prose { max-width: 60ch; }
-.prose p + p { margin-top: 14px; }
+.prose { max-width: 72ch; }
+.prose p + p { margin-top: 10px; }
 .hl       { color: var(--accent); font-weight: 500; }
 
 /* ───────── Project rows ───────── */
@@ -300,7 +300,7 @@ main {
   grid-template-columns: 1fr auto;
   gap: 8px 24px;
   align-items: baseline;
-  padding: 18px 36px 18px 12px;
+  padding: 12px 36px 12px 12px;
   margin: 0 -12px;
   color: inherit;
   border-radius: 6px;
@@ -313,7 +313,7 @@ main {
 .kind {
   --k: var(--accent);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 9px;
   letter-spacing: .1em;
   text-transform: uppercase;
   line-height: 1;
@@ -329,7 +329,7 @@ main {
 .kind.yellow { --k: var(--yellow); }
 .row-title { color: var(--bright); font-weight: 500; transition: color .15s; }
 .row:hover .row-title { color: var(--accent); }
-.row-desc { color: var(--muted); font-size: 14px; }
+.row-desc { color: var(--muted); font-size: 12.5px; }
 
 .tags {
   display: flex;
@@ -340,7 +340,7 @@ main {
 }
 .tags span {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 9.5px;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -353,11 +353,31 @@ main {
 .arrow {
   position: absolute;
   right: 12px;
-  top: 18px;
+  top: 12px;
   color: var(--dim);
   transition: transform .2s, color .2s;
 }
 .row:hover .arrow { color: var(--accent); transform: translate(2px, -2px); }
+
+/* "live demo" on a project row: underlined orange text, a sibling of the row
+   link (links can't nest), low in the row's right corner */
+.rows li { position: relative; }
+.demo-link {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--accent2);
+  text-decoration: underline 1px color-mix(in srgb, var(--accent2) 50%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color .15s;
+}
+.demo-link .go { display: inline-block; transition: transform .2s; }
+.demo-link:hover { color: var(--accent2); text-decoration-color: var(--accent2); }
+.demo-link:hover .go { transform: translateX(2px); }
 
 /* ───────── Contact ───────── */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
@@ -365,11 +385,11 @@ main {
   display: inline-flex;
   gap: 10px;
   align-items: baseline;
-  padding: 7px 14px;
+  padding: 6px 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: .06em;
   color: var(--muted);
   transition: border-color .15s, color .15s;
@@ -388,7 +408,7 @@ main {
   display: flex;
   justify-content: space-between;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: .04em;
   color: var(--muted);
 }
@@ -416,15 +436,17 @@ main {
 
 /* ───────── Small screens ───────── */
 @media (max-width: 640px) {
-  body { font-size: 14.5px; }
+  body { font-size: 13px; }
   .bar-inner { padding: 0 16px; gap: 12px; }
   .bar nav { margin-left: -6px; }
   .bar nav a { padding: 6px 6px; }
-  main { padding: 48px 16px 72px; }
-  .section { margin-top: 56px; }
+  main { padding: 40px 16px 72px; }
+  .section { margin-top: 44px; }
   .row { grid-template-columns: 1fr; }
   .tags { justify-content: flex-start; max-width: none; }
+  .demo-link { bottom: 12px; }   /* level with the tags line */
   .facts { grid-template-columns: 1fr; }
   .facts > div { padding: 12px 0; }
   .facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
+  .foot-inner { flex-direction: column; gap: 4px; padding: 18px 16px 24px; }
 }
