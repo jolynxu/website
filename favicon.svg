@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- jx monogram inside a thin orbit with one satellite. Letters are cut out
+       of the ring (dark halo) so it reads as passing behind them. -->
+  <defs>
+    <path id="jx" d="M25 24 V39 Q25 45.5 19 45.5 M31 24 L45 40 M45 24 L31 40"/>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0e0e0f"/>
+  <ellipse cx="32" cy="32" rx="25.5" ry="10" transform="rotate(-25 32 32)"
+           fill="none" stroke="#ededee" stroke-opacity=".38" stroke-width="1.6"/>
+  <use href="#jx" fill="none" stroke="#0e0e0f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#jx" fill="none" stroke="#ededee" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="25" cy="17.4" r="2.5" fill="#ededee"/>
+  <circle cx="10.3" cy="36.6" r="2.8" fill="#7eb8f7"/>
+</svg>
