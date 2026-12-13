@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Christmas · live demo</title>
+  <meta name="description" content="Decorate an ASCII Christmas tree with hand gestures, live in your browser: MediaPipe hand tracking, synthesized sound, everything drawn as text." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ASCII Christmas · live demo" />
+  <meta property="og:description" content="Twirl a finger to grow and light an ASCII Christmas tree. Clap for the star, snap for presents. By Jolyn Xu." />
+  <meta property="og:url" content="https://jolynxu.com/webcam-draw/" />
+  <meta property="og:image" content="https://jolynxu.com/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="xmas.css" />
+</head>
+<body>
+  <header class="bar">
+    <a class="back" href="../">← jolynxu.com</a>
+    <a class="src" href="https://github.com/jolynxu/webcam-draw" target="_blank" rel="noopener">source ↗</a>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>ASCII Christmas</h1>
+      <p>Decorate an ASCII Christmas tree with hand gestures. Hand tracking (MediaPipe), sound and drawing all run in your browser; your camera picture never leaves this device.</p>
+      <p class="callout"><strong>A simplified port</strong> of the original Python app (OpenCV, MediaPipe, NumPy), which has a more detailed 3D tree, a camera you steer with your hand, and more animations. The sounds use the same recipes, synthesized with Web Audio. <a href="https://github.com/jolynxu/webcam-draw" target="_blank" rel="noopener">View source ↗</a></p>
+    </div>
+
+    <div class="stage">
+      <canvas id="scene" aria-label="ASCII Christmas scene"></canvas>
+
+      <div class="cam" id="cam" hidden>
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+
+      <div class="start" id="start">
+        <div class="start-card">
+          <p class="start-title">Twirl a finger to grow the tree</p>
+          <button type="button" class="primary" id="start-cam">▶ start camera + sound</button>
+          <button type="button" class="ghost" id="start-keys">play without a camera</button>
+          <p class="start-note">Allow camera access when asked. Turn your sound on.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta">
+      <span id="status" role="status" aria-live="polite">Best on a laptop with a webcam, in good light.</span>
+      <span id="fps"></span>
+    </div>
+
+    <div class="keys" role="group" aria-label="Controls">
+      <button type="button" data-key="l"><kbd>L</kbd> twirl +25%</button>
+      <button type="button" data-key="x"><kbd>X</kbd> star</button>
+      <button type="button" data-key="p"><kbd>P</kbd> present</button>
+      <button type="button" data-key="n"><kbd>N</kbd> snow</button>
+      <button type="button" data-key="r"><kbd>R</kbd> reset</button>
+      <button type="button" data-key="m" id="mute" aria-pressed="false"><kbd>M</kbd> <span class="mute-label">sound on</span></button>
+    </div>
+
+    <section class="how">
+      <h2 class="label">gestures</h2>
+      <dl class="gestures">
+        <div><dt>twirl your index finger</dt><dd>half a circle swirls the tree into existence; keep twirling to cascade the lights down and spin it</dd></div>
+        <div><dt>clap</dt><dd>a golden star pops onto the top</dd></div>
+        <div><dt>snap your fingers</dt><dd>Santa flies over in his sleigh, pulled by eight reindeer, and drops a present under the tree near where you snapped</dd></div>
+        <div><dt>open palm</dt><dd>it starts snowing; snow settles on the ground and the branches</dd></div>
+        <div><dt>fist, held 3.5 s</dt><dd>the tree swirls back up and away</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <script src="sfx.js"></script>
+  <script src="gestures.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

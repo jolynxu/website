@@ -1,0 +1,172 @@
+/* ASCII Christmas demo: the portfolio's dark, monospace look around a black stage. */
+:root {
+  --bg: #0e0e0f;
+  --surface: #141415;
+  --border: #212123;
+  --dim: #3c3c40;
+  --muted: #77777d;
+  --text: #c9c9cc;
+  --bright: #ededee;
+  --gold: #ffce48;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.65 var(--mono);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--muted); text-decoration: none; transition: color .15s; }
+a:hover { color: var(--gold); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
+
+.bar {
+  height: 42px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+
+main { max-width: 1040px; margin: 0 auto; padding: 36px 24px 80px; }
+.intro h1 { font-size: 26px; font-weight: 500; color: var(--bright); letter-spacing: -.02em; line-height: 1.2; }
+.intro p { margin-top: 8px; max-width: 78ch; color: var(--muted); }
+
+/* The stage: the ASCII scene, with the webcam as picture-in-picture */
+.stage {
+  position: relative;
+  margin-top: 24px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.cam {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 26%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+}
+.cam[hidden] { display: none; }
+.cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .35), rgba(0, 0, 0, .75));
+}
+.start[hidden] { display: none; }
+.start-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px; }
+.start-title { color: var(--gold); font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+.start-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.primary {
+  background: var(--gold);
+  color: #1a1408;
+  border: 0;
+  border-radius: 4px;
+  padding: 9px 18px;
+  font-weight: 600;
+  transition: filter .15s;
+}
+.primary:hover { filter: brightness(1.08); }
+.ghost {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 12px;
+}
+.ghost:hover { color: var(--bright); }
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+#status.error { color: #ff8a80; }
+#fps { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.keys button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font-size: 11.5px;
+  transition: border-color .15s, color .15s;
+}
+.keys button:hover { border-color: var(--dim); color: var(--bright); }
+.keys button[aria-pressed="true"] { color: var(--muted); }
+kbd {
+  font: 500 10px/1 var(--mono);
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: 3px;
+  padding: 3px 5px;
+}
+
+.how { margin-top: 44px; }
+.label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.label::before { content: ''; width: 6px; height: 6px; border-radius: 1px; background: var(--gold); }
+.label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.gestures { border-top: 1px solid var(--border); }
+.gestures div { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.gestures dt { color: var(--bright); }
+.gestures dd { color: var(--muted); }
+.intro .callout {
+  margin-top: 14px;
+  max-width: none;     /* spans the stage's width */
+  padding: 10px 14px;
+  border-left: 2px solid var(--gold);
+  border-radius: 0 4px 4px 0;
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.callout strong { color: var(--gold); font-weight: 600; }
+.callout a { color: var(--gold); white-space: nowrap; text-decoration: underline 1px color-mix(in srgb, var(--gold) 50%, transparent); text-underline-offset: 3px; }
+.callout a:hover { text-decoration-color: var(--gold); }
+
+@media (max-width: 640px) {
+  .bar { padding: 0 16px; }
+  main { padding: 24px 16px 60px; }
+  .cam { width: 34%; right: 8px; bottom: 8px; }
+  .gestures div { grid-template-columns: 1fr; gap: 2px; }
+  .meta { flex-direction: column; gap: 2px; }
+}
