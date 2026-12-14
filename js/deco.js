@@ -197,26 +197,71 @@
   // ---------- path planner ----------
   function path(box, seed) {
     var r = rng(seed), s = 18;
-    var cols = Math.floor(box.w / s), rows = Math.floor((box.y1 - box.y0) / s);
-    var ox = box.x0 + (box.w - (cols - 1) * s) / 2, oy = box.y0 + ((box.y1 - box.y0) - (rows - 1) * s) / 2;
+    var gh = box.y1 - box.y0 - 26;            // leave a line under the grid for the stats
+    var cols = Math.floor(box.w / s), rows = Math.floor(gh / s);
+    var ox = box.x0 + (box.w - (cols - 1) * s) / 2, oy = box.y0 + (gh - (rows - 1) * s) / 2;
     var c = Math.floor(cols * (0.3 + 0.4 * r())), pts = [[c, 0]], used = {}, row = 0;
     used[c + ',0'] = 1;
+    // A serpentine: short drops, then a wide sweep, mostly to the other side
+    var mid = cols / 2, turns = [];
     while (row < rows - 1) {
-      var down = 2 + Math.floor(r() * 4);
+      var down = 2 + Math.floor(r() * 2);
       for (var k = 0; k < down && row < rows - 1; k++) { row++; used[c + ',' + row] = 1; }
       pts.push([c, row]);
       if (row >= rows - 1) break;
-      var nc = Math.max(1, Math.min(cols - 2, c + (r() < 0.5 ? -1 : 1) * (1 + Math.floor(r() * 3))));
+      var cross = r() < 0.8, right = (c < mid) === cross;
+      var nc = right ? c + 2 + Math.floor(r() * Math.max(1, cols - 3 - c))
+                     : c - 2 - Math.floor(r() * Math.max(1, c - 2));
+      nc = Math.max(1, Math.min(cols - 2, nc));
+      if (nc === c) nc = c < mid ? c + 2 : c - 2;
+      turns.push([c, row, nc]);
       var step = nc > c ? 1 : -1;
       while (c !== nc) { c += step; used[c + ',' + row] = 1; }
       pts.push([c, row]);
     }
+    // A wall right under each turn: it's what stops the robot driving straight down
     var obs = [];
-    for (var n = 0; n < rows * 0.7; n++) {
+    function free(x, y) { return x >= 0 && x < cols && y < rows && !used[x + ',' + y] && !used[(x - 1) + ',' + y] && !used[(x + 1) + ',' + y]; }
+    turns.forEach(function (t) {
+      var x = t[0], y = t[1] + 1, dir = t[2] > x ? 1 : -1;
+      if (!free(x, y)) return;
+      var a = x, b = x, back = 1 + Math.floor(r() * 3), fwd = Math.floor(r() * 2);
+      while (back-- > 0 && free(a - dir, y)) a -= dir;
+      while (fwd-- > 0 && free(b + dir, y)) b += dir;
+      var x0 = Math.min(a, b), w = Math.abs(b - a) + 1, h = 1;
+      var tall = r() < 0.35;
+      for (var k = x0; k < x0 + w && tall; k++) if (!free(k, y + 1)) tall = false;
+      if (tall) h = 2;
+      obs.push([x0, y, w, h]);
+      for (var i = 0; i < w; i++) for (var j = 0; j < h; j++) used[(x0 + i) + ',' + (y + j)] = 2;
+    });
+    for (var n = 0; n < rows * 0.1; n++) {
       var w = 1 + Math.floor(r() * 2), h = 1 + Math.floor(r() * 2), x = Math.floor(r() * (cols - w)), y = Math.floor(r() * (rows - h)), ok = true;
       for (var i = -1; i <= w && ok; i++) for (var j = -1; j <= h && ok; j++) if (used[(x + i) + ',' + (y + j)]) ok = false;
       if (ok) { obs.push([x, y, w, h]); for (i = 0; i < w; i++) for (j = 0; j < h; j++) used[(x + i) + ',' + (y + j)] = 2; }
     }
+    // The cells the search looked at: a band around the route that thins out with distance
+    var seen = [], dist = {}, queue = [], cost = 0;
+    Object.keys(used).forEach(function (key) { if (used[key] === 1) { dist[key] = 0; queue.push(key.split(',').map(Number)); } });
+    for (var qi = 0; qi < queue.length; qi++) {
+      var cx = queue[qi][0], cy = queue[qi][1], d0 = dist[cx + ',' + cy];
+      if (d0 >= 3) continue;
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
+        var nx = cx + dx, ny = cy + dy, nk = nx + ',' + ny;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || nk in dist || used[nk] === 2) continue;
+        dist[nk] = d0 + 1; queue.push([nx, ny]);
+      }
+    }
+    queue.forEach(function (q) {
+      var d = dist[q[0] + ',' + q[1]];
+      if (d === 0 || r() < [1, 0.8, 0.4, 0.12][d]) seen.push(q);
+      if (d === 0) {          // route cost: one per cell, more when it hugs a wall
+        var near = 0;
+        for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) if (used[(q[0] + dx) + ',' + (q[1] + dy)] === 2) near = 1;
+        cost += 1 + near * 0.4;
+      }
+    });
+    var stats = 'a* · ' + seen.length + ' nodes · cost ' + cost.toFixed(1);
     var P = pts.map(function (q) { return [ox + q[0] * s, oy + q[1] * s]; }), segs = [], total = 0;
     for (i = 1; i < P.length; i++) { var l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); segs.push(l); total += l; }
     function at(u) {
@@ -252,6 +297,8 @@
         begin(box);
         g.fillStyle = col.border;
         for (i = 0; i < cols; i++) for (j = 0; j < rows; j++) g.fillRect(ox + i * s - 0.75, oy + j * s - 0.75, 1.5, 1.5);
+        g.fillStyle = col.dim;           // the cells the search expanded: slightly brighter dots
+        seen.forEach(function (c) { g.fillRect(ox + c[0] * s - 1, oy + c[1] * s - 1, 2, 2); });
         g.strokeStyle = col.dim;
         obs.forEach(function (o) {
           var x = ox + o[0] * s - s / 2 + 3, y = oy + o[1] * s - s / 2 + 3, w = o[2] * s - 6, h = o[3] * s - 6;
@@ -267,9 +314,24 @@
         g.beginPath(); g.moveTo(P[0][0], P[0][1]);
         for (i = 1; i <= q.i; i++) g.lineTo(P[i][0], P[i][1]);
         g.lineTo(q.x, q.y); g.stroke(); g.lineWidth = 1;
+        // waypoints: a tick at every turn, filled once passed; the next one is labelled
+        var next = -1;
+        for (i = 1; i < P.length - 1; i++) {
+          var passed = i <= q.i;
+          g.fillStyle = passed ? col.accent : col.bg; g.strokeStyle = passed ? col.accent : col.dim;
+          g.fillRect(P[i][0] - 2, P[i][1] - 2, 4, 4); g.strokeRect(P[i][0] - 2, P[i][1] - 2, 4, 4);
+          if (!passed && next < 0) next = i;
+        }
+        if (next > 0) {
+          var wl = P[next][0] < box.x0 + box.w / 2;
+          text('wp ' + (next < 10 ? '0' : '') + next, P[next][0] + (wl ? -8 : 8), P[next][1] - 9, col.muted, wl ? 'right' : 'left');
+        }
         g.strokeStyle = col.dim; circle(P[0][0], P[0][1], 4);
         var e = P[P.length - 1];
         g.strokeRect(e[0] - 4, e[1] - 4, 8, 8); line(e[0] - 4, e[1] - 4, e[0] + 4, e[1] + 4); line(e[0] + 4, e[1] - 4, e[0] - 4, e[1] + 4);
+        var el = e[0] < box.x0 + box.w / 2;
+        text('goal', e[0] + (el ? 10 : -10), e[1], col.muted, el ? 'left' : 'right');
+        text(stats, box.x0 + box.w / 2, e[1] + 20, col.dim, 'center');
         // the robot: a square with a heading tick and a dashed sensor range
         g.setLineDash([2, 3]); g.strokeStyle = col.border; circle(q.x, q.y, 24); g.setLineDash([]);
         g.save(); g.translate(q.x, q.y); g.rotate(q.a);
