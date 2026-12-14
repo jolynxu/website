@@ -165,6 +165,12 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
   from { opacity: 0; filter: blur(10px); transform: scale(.985); }
 }
 
+/* ───────── Margin drawings (js/deco.js) ───────── */
+/* A canvas behind the page, from the intro down to just above the footer; it only
+   draws in the empty margins, and only on wide screens. */
+.deco { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; }
+@media (max-width: 1199px) { .deco { display: none; } }
+
 /* ───────── Layout ───────── */
 main {
   flex: 1;
