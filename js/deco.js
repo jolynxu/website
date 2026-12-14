@@ -286,7 +286,7 @@
   // ---------- lidar ----------
   // A robot drives around a room spinning its lidar; every hit becomes a dot in its map.
   // Optional extras (data-lidar="detect,grid,explore,drift,click"):
-  //   detect  - a box tracks the walking person; the robot slows and turns to watch
+  //   detect  - a box tracks the trotting corgi; the robot slows and turns to watch
   //   grid    - the map drawn as an occupancy grid (seen floor shaded, walls as cells)
   //   explore - new random rooms; the robot drives toward what it hasn't seen yet
   //   drift   - the map slowly smears (odometry drift) and snaps sharp on loop closure
@@ -352,7 +352,16 @@
       for (i = 0; i < world.circles.length; i++) { var c = world.circles[i]; if (Math.hypot(x - c[0], y - c[1]) < c[2] + pad) return true; }
       return false;
     }
-    function person(t) { var k = (Math.sin(t * 0.35) + 1) / 2; return [X(0.86), Y(-0.85 + 0.95 * k), 5]; }
+    // The corgi: a body and a head (so its scan reads long), trotting up and down the far
+    // wall with a little side-to-side wiggle and the odd pause to sniff.
+    function corgiAt(t) {
+      var k = Math.sin(t * 0.3), k2 = (k + 0.18 * Math.sin(t * 1.7)) / 1.18;
+      return [X(0.84) + 3 * Math.sin(t * 6), Y(-0.85 + 0.95 * (k2 + 1) / 2)];
+    }
+    function corgi(t) {
+      var p = corgiAt(t), q = corgiAt(t + 0.08), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      return [[p[0], p[1], 4.5], [p[0] + 7 * Math.cos(a), p[1] + 7 * Math.sin(a), 3]];
+    }
     function cast(ox, oy, a, pc) {
       var dx = Math.cos(a), dy = Math.sin(a), best = 1e9, dyn = false;
       world.segs.forEach(function (s) {
@@ -361,9 +370,9 @@
         var t = ((s[0] - ox) * ey - (s[1] - oy) * ex) / den, v = ((s[0] - ox) * dy - (s[1] - oy) * dx) / den;
         if (t > 0 && v >= 0 && v <= 1 && t < best) best = t;
       });
-      world.circles.concat([pc]).forEach(function (c, i) {
+      world.circles.concat(pc).forEach(function (c, i) {
         var fx2 = ox - c[0], fy2 = oy - c[1], b = fx2 * dx + fy2 * dy, disc = b * b - (fx2 * fx2 + fy2 * fy2 - c[2] * c[2]);
-        if (disc >= 0) { var t = -b - Math.sqrt(disc); if (t > 0 && t < best) { best = t; dyn = i === world.circles.length; } }
+        if (disc >= 0) { var t = -b - Math.sqrt(disc); if (t > 0 && t < best) { best = t; dyn = i >= world.circles.length; } }
       });
       if (best > RANGE) return null;
       best += (r() - 0.5) * 1.4;
@@ -448,7 +457,7 @@
         mode = 'loop';
         var s0 = spline(u); rb.x = s0[0]; rb.y = s0[1];
       }
-      if (reduce) for (var a = 0; a < Math.PI * 2; a += STEP) scan(0, a, person(0));
+      if (reduce) for (var a = 0; a < Math.PI * 2; a += STEP) scan(0, a, corgi(0));
     }
     reset(!!F.explore);
 
@@ -468,8 +477,8 @@
     });
 
     function step(t, dt) {
-      var pc = person(t);
-      // what the robot sees: a person = recent hits on something that moves
+      var pc = corgi(t);
+      // what the robot sees: the corgi = recent hits on something that moves
       det = null;
       if (F.detect) {
         var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0;
@@ -479,7 +488,7 @@
         });
         if (n >= 4) det = { x0: x0 - 5, y0: y0 - 5, x1: x1 + 5, y1: y1 + 5, n: n };
       }
-      var near = det && Math.hypot(pc[0] - rb.x, pc[1] - rb.y) < 120, spd = near ? 0.2 : 1;
+      var near = det && Math.hypot(pc[0][0] - rb.x, pc[0][1] - rb.y) < 120, spd = near ? 0.2 : 1;
       if (mode === 'loop') {
         u += dt / LOOP * spd;
         var p = spline(u), a = spline(u + 0.002);
@@ -510,7 +519,7 @@
       } else if (mode === 'done') {
         if (t - doneT > 4) reset(true);
       }
-      if (near) want = Math.atan2(pc[1] - rb.y, pc[0] - rb.x);
+      if (near) want = Math.atan2(pc[0][1] - rb.y, pc[0][0] - rb.x);
       rb.h += Math.atan2(Math.sin(want - rb.h), Math.cos(want - rb.h)) * Math.min(1, dt * 4);
 
       // odometry drift, and loop closure when it comes back somewhere it has been
@@ -581,7 +590,7 @@
           [[det.x0, det.y0, 1, 1], [det.x1, det.y0, -1, 1], [det.x0, det.y1, 1, -1], [det.x1, det.y1, -1, -1]].forEach(function (q) {
             line(q[0], q[1], q[0] + c * q[2], q[1]); line(q[0], q[1], q[0], q[1] + c * q[3]);
           });
-          text('person ' + (0.82 + 0.15 * Math.min(1, det.n / 25)).toFixed(2), (det.x0 + det.x1) / 2, det.y0 - 9, col.accent, 'center');
+          text('corgi ' + (0.82 + 0.15 * Math.min(1, det.n / 25)).toFixed(2), (det.x0 + det.x1) / 2, det.y0 - 9, col.accent, 'center');
         }
         // loop closure
         if (closure && t - closure.t < 2.2) {
@@ -594,31 +603,39 @@
         A(1);
         var ex = rb.x + dr[0], ey = rb.y + dr[1];
         if (!reduce && mode !== 'done') {
-          var hb = cast(rb.x, rb.y, ang, person(t)) || [rb.x + RANGE * Math.cos(ang), rb.y + RANGE * Math.sin(ang)];
+          var hb = cast(rb.x, rb.y, ang, corgi(t)) || [rb.x + RANGE * Math.cos(ang), rb.y + RANGE * Math.sin(ang)];
           g.save(); g.beginPath(); g.moveTo(ex, ey);
           g.arc(ex, ey, Math.hypot(hb[0] - rb.x, hb[1] - rb.y), ang - 0.5, ang); g.closePath();
           A(0.07); g.fillStyle = col.accent; g.fill(); g.restore();
           A(0.55); g.strokeStyle = col.accent; line(ex, ey, hb[0] + dr[0], hb[1] + dr[1]);
         }
-        // robot
+        // robot: a wheeled base seen from above, with a front bumper, two lights, and the
+        // lidar puck on top spinning with the beam
         A(1);
         g.save(); g.translate(ex, ey); g.rotate(rb.h);
+        g.fillStyle = col.muted;
+        g.fillRect(-7, -11, 10, 3.5); g.fillRect(-7, 7.5, 10, 3.5);                // wheels
         g.fillStyle = col.bg; g.strokeStyle = col.text;
-        g.beginPath(); g.moveTo(-7, -5); g.lineTo(5, -5); g.quadraticCurveTo(8, -5, 8, -2); g.lineTo(8, 2);
-        g.quadraticCurveTo(8, 5, 5, 5); g.lineTo(-7, 5); g.closePath(); g.fill(); g.stroke();
-        line(8, 0, 12, 0);
+        g.beginPath(); g.moveTo(-10, -4); g.quadraticCurveTo(-10, -8, -6, -8); g.lineTo(5, -8);
+        g.quadraticCurveTo(10, -8, 10, -3); g.lineTo(10, 3); g.quadraticCurveTo(10, 8, 5, 8);
+        g.lineTo(-6, 8); g.quadraticCurveTo(-10, 8, -10, 4); g.closePath(); g.fill(); g.stroke();   // body
+        g.beginPath(); g.arc(0, 0, 13, -0.62, 0.62); g.stroke();                       // bumper
+        circle(-8.5, 0, 1.2);                                                          // caster
+        g.fillStyle = col.accent; circle(7, -4, 1.1, true); circle(7, 4, 1.1, true);   // lights
         g.restore();
-        g.fillStyle = col.accent; circle(ex, ey, 1.8, true);
+        g.fillStyle = col.bg; g.strokeStyle = col.accent;
+        circle(ex - Math.cos(rb.h), ey - Math.sin(rb.h), 3.6, true); circle(ex - Math.cos(rb.h), ey - Math.sin(rb.h), 3.6);
+        line(ex - Math.cos(rb.h), ey - Math.sin(rb.h), ex - Math.cos(rb.h) + 3.6 * Math.cos(ang), ey - Math.sin(rb.h) + 3.6 * Math.sin(ang));
         var label = F.explore ? (mode === 'done' ? 'mapped ✓ · new room' : 'explored ' + Math.round(explored() * 100) + '%')
                   : 'slam · ' + live + ' pts';
-        if (near(t)) label = 'person ahead · slowing';
-        text(label, ex, ey + 18, col.dim, 'center');
+        if (near(t)) label = 'corgi spotted · slowing';
+        text(label, ex, ey + 22, col.dim, 'center');
         g.globalAlpha = 1;
         end();
         return !reduce;
       }
     };
-    function near(t) { if (!det) return false; var pc = person(t); return Math.hypot(pc[0] - rb.x, pc[1] - rb.y) < 120; }
+    function near(t) { if (!det) return false; var pc = corgi(t); return Math.hypot(pc[0][0] - rb.x, pc[0][1] - rb.y) < 120; }
   }
 
   // ---------- layout + loop ----------
