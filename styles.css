@@ -11,7 +11,6 @@
   --accent:  #7eb8f7;
   --accent2: #f0a060;
   --green:   #6fcf7a;
-  --plum:    #b58ad6;
   --yellow:  #e5c07b;
   color-scheme: dark;
 }
@@ -27,7 +26,6 @@
   --accent:  #2777d2;
   --accent2: #d65f00;
   --green:   #0e8a1e;
-  --plum:    #8a4fb8;
   --yellow:  #a37400;
   color-scheme: light;
 }
@@ -324,10 +322,12 @@ main {
   border: 1px solid color-mix(in srgb, var(--k) 55%, transparent);
   background: color-mix(in srgb, var(--k) 8%, transparent);
 }
-.kind.orange { --k: var(--accent2); }
-.kind.green  { --k: var(--green); }
-.kind.plum   { --k: var(--plum); }
-.kind.yellow { --k: var(--yellow); }
+/* Project type colors follow the "building" tags at the top of the page:
+   robotics in blue, autonomous systems in orange, anything else light gray.
+   (For now every project is "blue".) */
+.kind.blue,  .kind.robotics { --k: var(--accent); }
+.kind.orange, .kind.autonomy { --k: var(--accent2); }
+.kind.other { --k: var(--text); }
 .row-title { color: var(--bright); font-weight: 500; transition: color .15s; }
 .row:hover .row-title { color: var(--accent); }
 .row-desc { color: var(--muted); font-size: 12.5px; }
