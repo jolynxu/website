@@ -7,7 +7,8 @@
   // A design per margin: data-left / data-right = blueprint | reach | path | lidar | none
   var cfg = window.DECO_CONFIG || {
     left: (el && el.dataset.left) || 'blueprint',
-    right: (el && el.dataset.right) || 'lidar'
+    right: (el && el.dataset.right) || 'lidar',
+    lidar: (el && el.dataset.lidar) || ''
   };
   function uses(m) { return cfg.left === m || cfg.right === m; }
   var MIN_W = 1200, TOP = 0;          // TOP: the canvas's top, in page coordinates
@@ -283,109 +284,341 @@
   }
 
   // ---------- lidar ----------
-  // A robot drives a loop around a room, spinning its lidar. Every hit becomes a point in
-  // the map, which builds up as it explores and slowly fades; a person walking along the
-  // far wall shows up as a blue cluster that moves.
+  // A robot drives around a room spinning its lidar; every hit becomes a dot in its map.
+  // Optional extras (data-lidar="detect,grid,explore,drift,click"):
+  //   detect  - a box tracks the walking person; the robot slows and turns to watch
+  //   grid    - the map drawn as an occupancy grid (seen floor shaded, walls as cells)
+  //   explore - new random rooms; the robot drives toward what it hasn't seen yet
+  //   drift   - the map slowly smears (odometry drift) and snaps sharp on loop closure
+  //   click   - click in the room to send the robot somewhere
+  var clickTargets = [];
   function lidar(box, seed) {
+    var F = {};
+    String(cfg.lidar || '').split(',').forEach(function (k) { if (k) F[k] = 1; });
     var r = rng(seed), cx = (box.x0 + box.x1) / 2, cy = box.cy;
-    var hw = box.w / 2 - 8, hh = Math.min((box.y1 - box.y0) / 2 - 16, box.w * 1.1);
-    var segs = [], circles = [];
-    function rect(x0, y0, x1, y1) { segs.push([x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]); }
+    var hw = box.w / 2 - 8, hh = (box.y1 - box.y0) / 2 - 10;
     function X(u) { return cx + u * hw; }
     function Y(v) { return cy + v * hh; }
-    var L = X(-1), R = X(1), T = Y(-1), B = Y(1), dn = Y(0.35);
-    segs.push([L, T, R, T], [R, T, R, dn - 22], [R, dn + 22, R, B], [R, B, L, B], [L, B, L, T]);    // room + doorway
-    segs.push([L, Y(-0.05), X(-0.35), Y(-0.05)]);                                                    // a half wall
-    rect(X(-0.75), Y(-0.62), X(-0.3), Y(-0.45));                                                    // a table
-    rect(X(0.25), Y(0.45), X(0.7), Y(0.68));                                                        // a crate
-    circles.push([X(0.45), Y(-0.3), 9], [X(-0.55), Y(0.4), 6]);                                     // pillars
-    // the robot's loop through the free space (a closed Catmull-Rom spline)
+    var RANGE = 280, RAD = 9, LOOP = 70, SPIN = Math.PI * 2 / 2.4, STEP = Math.PI / 240;
+    var FADE = F.grid ? 1.5 : 12, DFADE = 1.2, MAXP = 3000;
+    var CS = 6, gx0 = X(-1) - 3, gy0 = Y(-1) - 3, GW = Math.ceil((2 * hw + 6) / CS), GH = Math.ceil((2 * hh + 6) / CS);
+    var PC = 10, PW = Math.floor(2 * hw / PC), PH = Math.floor(2 * hh / PC);
+    var px0 = X(-1) + (2 * hw - PW * PC) / 2, py0 = Y(-1) + (2 * hh - PH * PC) / 2;
+    var world, seen, occ, seenCount, freeCells, pfree, pts, trail, lastTrail, ang = 0;
+    var rb = { x: cx, y: cy, h: 0 }, want = 0, u = 0, mode, path, goal, waitT, doneT, det = null;
+    var dr, kf, lastKf, epochs, epoch, closure = null;
+
+    // ----- the room -----
+    function makeWorld(random) {
+      var segs = [], circles = [], rects = [];
+      function rect(x0, y0, x1, y1) { rects.push([x0, y0, x1, y1]); segs.push([x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]); }
+      var L = X(-1), R = X(1), T = Y(-1), B = Y(1);
+      if (!random) {
+        var dn = Y(0.35);
+        segs.push([L, T, R, T], [R, T, R, dn - 22], [R, dn + 22, R, B], [R, B, L, B], [L, B, L, T]);
+        segs.push([L, Y(-0.05), X(-0.35), Y(-0.05)]);
+        rect(X(-0.75), Y(-0.62), X(-0.3), Y(-0.45));
+        rect(X(0.25), Y(0.45), X(0.7), Y(0.68));
+        circles.push([X(0.45), Y(-0.3), 9], [X(-0.55), Y(0.4), 6]);
+      } else {
+        var side = Math.floor(r() * 4), dpos = 0.2 + 0.6 * r();
+        [[L, T, R, T], [R, T, R, B], [R, B, L, B], [L, B, L, T]].forEach(function (w, i) {
+          if (i !== side) { segs.push(w); return; }
+          var len = Math.hypot(w[2] - w[0], w[3] - w[1]), ux = (w[2] - w[0]) / len, uy = (w[3] - w[1]) / len;
+          var mx = w[0] + ux * len * dpos, my = w[1] + uy * len * dpos;
+          segs.push([w[0], w[1], mx - ux * 22, my - uy * 22], [mx + ux * 22, my + uy * 22, w[2], w[3]]);
+        });
+        for (var i = 0, n = 1 + Math.floor(r() * 2); i < n; i++) {
+          var y = Y(-0.6 + 1.2 * r()), len2 = 0.3 + 0.3 * r();
+          segs.push(r() < 0.5 ? [L, y, X(-1 + 2 * len2), y] : [R, y, X(1 - 2 * len2), y]);
+        }
+        for (i = 0, n = 2 + Math.floor(r() * 2); i < n; i++) {
+          var bw = 0.2 + 0.25 * r(), bh = 0.06 + 0.08 * r(), bx = -0.85 + (1.7 - bw) * r(), by = -0.85 + (1.7 - bh) * r();
+          rect(X(bx), Y(by), X(bx + bw), Y(by + bh));
+        }
+        for (i = 0, n = 1 + Math.floor(r() * 2); i < n; i++) circles.push([X(-0.7 + 1.4 * r()), Y(-0.8 + 1.6 * r()), 5 + 5 * r()]);
+      }
+      return { segs: segs, circles: circles, rects: rects };
+    }
+    function segDist(px, py, s) {
+      var ex = s[2] - s[0], ey = s[3] - s[1], l2 = ex * ex + ey * ey;
+      var t = l2 ? Math.max(0, Math.min(1, ((px - s[0]) * ex + (py - s[1]) * ey) / l2)) : 0;
+      return Math.hypot(px - s[0] - t * ex, py - s[1] - t * ey);
+    }
+    function solid(x, y, pad) {
+      if (x < X(-1) + pad || x > X(1) - pad || y < Y(-1) + pad || y > Y(1) - pad) return true;
+      for (var i = 0; i < world.rects.length; i++) { var q = world.rects[i]; if (x > q[0] - pad && x < q[2] + pad && y > q[1] - pad && y < q[3] + pad) return true; }
+      for (i = 0; i < world.segs.length; i++) if (segDist(x, y, world.segs[i]) < pad) return true;
+      for (i = 0; i < world.circles.length; i++) { var c = world.circles[i]; if (Math.hypot(x - c[0], y - c[1]) < c[2] + pad) return true; }
+      return false;
+    }
+    function person(t) { var k = (Math.sin(t * 0.35) + 1) / 2; return [X(0.86), Y(-0.85 + 0.95 * k), 5]; }
+    function cast(ox, oy, a, pc) {
+      var dx = Math.cos(a), dy = Math.sin(a), best = 1e9, dyn = false;
+      world.segs.forEach(function (s) {
+        var ex = s[2] - s[0], ey = s[3] - s[1], den = dx * ey - dy * ex;
+        if (Math.abs(den) < 1e-9) return;
+        var t = ((s[0] - ox) * ey - (s[1] - oy) * ex) / den, v = ((s[0] - ox) * dy - (s[1] - oy) * dx) / den;
+        if (t > 0 && v >= 0 && v <= 1 && t < best) best = t;
+      });
+      world.circles.concat([pc]).forEach(function (c, i) {
+        var fx2 = ox - c[0], fy2 = oy - c[1], b = fx2 * dx + fy2 * dy, disc = b * b - (fx2 * fx2 + fy2 * fy2 - c[2] * c[2]);
+        if (disc >= 0) { var t = -b - Math.sqrt(disc); if (t > 0 && t < best) { best = t; dyn = i === world.circles.length; } }
+      });
+      if (best > RANGE) return null;
+      best += (r() - 0.5) * 1.4;
+      return [ox + dx * best, oy + dy * best, dyn, best];
+    }
+    function cellOf(x, y) { var i = Math.floor((x - gx0) / CS), j = Math.floor((y - gy0) / CS); return i >= 0 && j >= 0 && i < GW && j < GH ? j * GW + i : -1; }
+    function mark(ox, oy, a, d, wall) {
+      var dx = Math.cos(a), dy = Math.sin(a), k;
+      for (var s = 0; s < d - 2; s += CS * 0.7) { k = cellOf(ox + dx * s, oy + dy * s); if (k >= 0 && !seen[k]) { seen[k] = 1; seenCount++; } }
+      if (wall) { k = cellOf(ox + dx * d, oy + dy * d); if (k >= 0) occ[k] = Math.min(6, occ[k] + 1); }
+    }
+    function scan(t, a, pc) {
+      var h = cast(rb.x, rb.y, a, pc);
+      mark(rb.x, rb.y, a, h ? h[3] : RANGE, h && !h[2]);
+      if (h) pts.push([h[0] + dr[0], h[1] + dr[1], t, h[2], epoch, dr[0], dr[1]]);
+    }
+
+    // ----- driving -----
     var way = [[0, -0.8], [0.65, -0.7], [0.6, 0.05], [0.05, 0.2], [-0.15, 0.8], [-0.75, 0.75], [-0.2, 0.35], [-0.1, -0.3]]
       .map(function (q) { return [X(q[0]), Y(q[1])]; });
-    function spline(u) {
-      var n = way.length, f = ((u % 1) + 1) % 1 * n, i = Math.floor(f), t = f - i;
+    function spline(v) {
+      var n = way.length, f = ((v % 1) + 1) % 1 * n, i = Math.floor(f), t = f - i;
       var p0 = way[(i + n - 1) % n], p1 = way[i], p2 = way[(i + 1) % n], p3 = way[(i + 2) % n];
       function c(k) { return 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t); }
       return [c(0), c(1)];
     }
-    var LOOP = 70;                                   // seconds per lap
-    function person(t) {                             // walks up and down along the far wall
-      var k = (Math.sin(t * 0.35) + 1) / 2;
-      return [X(0.86), Y(-0.85 + 0.95 * k), 5];
+    function pcell(x, y) { return [Math.max(0, Math.min(PW - 1, Math.floor((x - px0) / PC))), Math.max(0, Math.min(PH - 1, Math.floor((y - py0) / PC)))]; }
+    function pctr(i, j) { return [px0 + (i + 0.5) * PC, py0 + (j + 0.5) * PC]; }
+    function plan(isGoal) {          // breadth-first search over the drivable cells
+      var s = pcell(rb.x, rb.y), start = s[1] * PW + s[0], prev = new Int32Array(PW * PH).fill(-2), q = [start];
+      prev[start] = -1;
+      for (var qi = 0; qi < q.length; qi++) {
+        var c = q[qi], ci = c % PW, cj = (c - ci) / PW;
+        if (qi > 0 && isGoal(ci, cj)) {
+          var out = [];
+          for (var k = c; k !== -1; k = prev[k]) out.push(pctr(k % PW, (k - k % PW) / PW));
+          out.reverse();
+          return out.filter(function (p, i) {      // keep only the corners
+            if (i === 0 || i === out.length - 1) return true;
+            var a = out[i - 1], b = out[i + 1];
+            return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1;
+          });
+        }
+        for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
+          if (!di && !dj) continue;
+          var ni = ci + di, nj = cj + dj;
+          if (ni < 0 || nj < 0 || ni >= PW || nj >= PH) continue;
+          var nn = nj * PW + ni;
+          if (prev[nn] !== -2 || !pfree[nn]) continue;
+          if (di && dj && (!pfree[cj * PW + ni] || !pfree[nj * PW + ci])) continue;
+          prev[nn] = c; q.push(nn);
+        }
+      }
+      return null;
     }
-    function cast(ox, oy, a, pc) {
-      var dx = Math.cos(a), dy = Math.sin(a), best = 1e9, dyn = false;
-      segs.forEach(function (s) {
-        var ex = s[2] - s[0], ey = s[3] - s[1], den = dx * ey - dy * ex;
-        if (Math.abs(den) < 1e-9) return;
-        var t = ((s[0] - ox) * ey - (s[1] - oy) * ex) / den, u = ((s[0] - ox) * dy - (s[1] - oy) * dx) / den;
-        if (t > 0 && u >= 0 && u <= 1 && t < best) best = t;
-      });
-      circles.concat([pc]).forEach(function (c, i) {
-        var fx2 = ox - c[0], fy2 = oy - c[1], b = fx2 * dx + fy2 * dy, cc = fx2 * fx2 + fy2 * fy2 - c[2] * c[2], disc = b * b - cc;
-        if (disc >= 0) { var t = -b - Math.sqrt(disc); if (t > 0 && t < best) { best = t; dyn = i === circles.length; } }
-      });
-      if (best > 260) return null;                   // out of range
-      best += (r() - 0.5) * 1.4;
-      return [ox + dx * best, oy + dy * best, dyn];
+    function follow(dist) {
+      while (path && path.length && dist > 0) {
+        var n = path[0], dx = n[0] - rb.x, dy = n[1] - rb.y, d = Math.hypot(dx, dy);
+        if (d > 0.5) want = Math.atan2(dy, dx);
+        if (d <= dist) { rb.x = n[0]; rb.y = n[1]; path.shift(); dist -= d; }
+        else { rb.x += dx / d * dist; rb.y += dy / d * dist; dist = 0; }
+      }
+      return !path || !path.length;
     }
-    var SPIN = Math.PI * 2 / 2.4, STEP = Math.PI / 240, FADE = 12, DFADE = 1.2, MAXP = 3000;
-    var pts = [], ang = 0, trail = [], lastTrail = -1;
-    if (reduce) {                                    // a still: one full sweep from one spot
-      var o = spline(0.1), pc0 = person(0);
-      for (var a0 = 0; a0 < Math.PI * 2; a0 += STEP) { var h0 = cast(o[0], o[1], a0, pc0); if (h0) pts.push([h0[0], h0[1], 0, h0[2]]); }
+    function isSeenAt(p) { var k = cellOf(p[0], p[1]); return k < 0 || seen[k]; }
+    function explored() { return Math.min(1, seenCount / Math.max(1, freeCells)); }
+
+    function reset(random) {
+      world = makeWorld(random);
+      seen = new Uint8Array(GW * GH); occ = new Float32Array(GW * GH); seenCount = 0; freeCells = 0;
+      for (var j = 0; j < GH; j++) for (var i = 0; i < GW; i++) if (!solid(gx0 + (i + 0.5) * CS, gy0 + (j + 0.5) * CS, 0)) freeCells++;
+      pfree = new Uint8Array(PW * PH);
+      for (j = 0; j < PH; j++) for (i = 0; i < PW; i++) { var c = pctr(i, j); pfree[j * PW + i] = solid(c[0], c[1], RAD) ? 0 : 1; }
+      pts = []; trail = []; lastTrail = -1; path = null; goal = null; det = null;
+      dr = [0, 0]; kf = []; lastKf = -1; epochs = [{ k: 1 }]; epoch = 0; closure = null;
+      if (F.explore) {
+        mode = 'explore';
+        var free = []; for (i = 0; i < PW * PH; i++) if (pfree[i]) free.push(i);
+        var pick = free[Math.floor(r() * free.length)] || 0, p = pctr(pick % PW, (pick - pick % PW) / PW);
+        rb.x = p[0]; rb.y = p[1];
+      } else {
+        mode = 'loop';
+        var s0 = spline(u); rb.x = s0[0]; rb.y = s0[1];
+      }
+      if (reduce) for (var a = 0; a < Math.PI * 2; a += STEP) scan(0, a, person(0));
     }
+    reset(!!F.explore);
+
+    if (F.click) clickTargets.push({
+      box: box,
+      hit: function (p) { return !solid(p[0], p[1], 2); },
+      go: function (p) {
+        var g0 = pcell(p[0], p[1]), best = -1, bd = 1e9;
+        for (var i = 0; i < PW * PH; i++) if (pfree[i]) {
+          var c = pctr(i % PW, (i - i % PW) / PW), d = Math.hypot(c[0] - p[0], c[1] - p[1]);
+          if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) return;
+        var route = plan(function (ci, cj) { return cj * PW + ci === best; });
+        if (route) { path = route; goal = pctr(best % PW, (best - best % PW) / PW); mode = 'goto'; kick(); }
+      }
+    });
+
+    function step(t, dt) {
+      var pc = person(t);
+      // what the robot sees: a person = recent hits on something that moves
+      det = null;
+      if (F.detect) {
+        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0;
+        pts.forEach(function (q) {
+          if (!q[3] || t - q[2] > 0.9) return;
+          n++; x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]);
+        });
+        if (n >= 4) det = { x0: x0 - 5, y0: y0 - 5, x1: x1 + 5, y1: y1 + 5, n: n };
+      }
+      var near = det && Math.hypot(pc[0] - rb.x, pc[1] - rb.y) < 120, spd = near ? 0.2 : 1;
+      if (mode === 'loop') {
+        u += dt / LOOP * spd;
+        var p = spline(u), a = spline(u + 0.002);
+        rb.x = p[0]; rb.y = p[1]; want = Math.atan2(a[1] - p[1], a[0] - p[0]);
+      } else if (mode === 'goto' || mode === 'return') {
+        if (follow(32 * spd * dt)) {
+          if (mode === 'goto') { mode = 'wait'; waitT = t; } else mode = 'loop';
+        }
+      } else if (mode === 'wait') {
+        if (t - waitT > 1.2) {
+          goal = null;
+          if (F.explore) { mode = 'explore'; path = null; }
+          else {
+            var sp = spline(u), sc = pcell(sp[0], sp[1]);
+            path = plan(function (ci, cj) { return ci === sc[0] && cj === sc[1]; });
+            if (path) { path.push(sp); mode = 'return'; } else mode = 'loop';
+          }
+        }
+      } else if (mode === 'explore') {
+        if (!path || !path.length || isSeenAt(path[path.length - 1])) {
+          path = explored() > 0.97 ? null : plan(function (ci, cj) {
+            var c = pctr(ci, cj);
+            return !isSeenAt(c) && Math.hypot(c[0] - rb.x, c[1] - rb.y) > 24;
+          });
+          if (!path) { mode = 'done'; doneT = t; }
+        }
+        if (path) follow(30 * spd * dt);
+      } else if (mode === 'done') {
+        if (t - doneT > 4) reset(true);
+      }
+      if (near) want = Math.atan2(pc[1] - rb.y, pc[0] - rb.x);
+      rb.h += Math.atan2(Math.sin(want - rb.h), Math.cos(want - rb.h)) * Math.min(1, dt * 4);
+
+      // odometry drift, and loop closure when it comes back somewhere it has been
+      if (F.drift) {
+        dr[0] += (r() - 0.5) * dt * 10 + dt * 0.5;
+        dr[1] += (r() - 0.5) * dt * 10 - dt * 0.35;
+        if (t - lastKf > 1) { kf.push([rb.x, rb.y, t]); lastKf = t; }
+        if (Math.hypot(dr[0], dr[1]) > 4) for (var i = 0; i < kf.length; i++) {
+          if (t - kf[i][2] > 15 && Math.hypot(rb.x - kf[i][0], rb.y - kf[i][1]) < 22) {
+            closure = { t: t, at: [kf[i][0], kf[i][1]], from: [rb.x + dr[0], rb.y + dr[1]] };
+            epochs[epoch].closeAt = t; epoch++; epochs.push({ k: 1 }); dr = [0, 0]; kf = [];
+            break;
+          }
+        }
+        epochs.forEach(function (e) { if (e.closeAt != null) { var f = Math.min(1, (t - e.closeAt) / 0.8); e.k = 1 - f * f * (3 - 2 * f); } });
+      }
+
+      // spin the lidar
+      var to = ang + SPIN * dt;
+      for (; ang < to; ang += STEP) scan(t, ang, pc);
+      ang %= Math.PI * 2;
+      if (pts.length > MAXP) pts.splice(0, pts.length - MAXP);
+      if (t - lastTrail > 0.25) { trail.push([rb.x, rb.y]); lastTrail = t; if (trail.length > 160) trail.shift(); }
+    }
+
     return {
       draw: function (dt, t) {
-        var u = reduce ? 0.1 : t / LOOP, pos = spline(u), ahead = spline(u + 0.002), pc = person(t);
-        var head = Math.atan2(ahead[1] - pos[1], ahead[0] - pos[0]);
-        if (!reduce) {
-          var to = ang + SPIN * dt;
-          for (; ang < to; ang += STEP) {
-            var h = cast(pos[0], pos[1], ang, pc);
-            if (h) pts.push([h[0], h[1], t, h[2]]);
-          }
-          ang %= Math.PI * 2;
-          if (pts.length > MAXP) pts.splice(0, pts.length - MAXP);
-          if (t - lastTrail > 0.25) { trail.push(pos); lastTrail = t; if (trail.length > 160) trail.shift(); }
-        }
+        if (!reduce) step(t, dt);
+        var fa = mode === 'done' ? Math.max(0, 1 - (t - doneT - 2.8)) : 1;
+        function A(a) { g.globalAlpha = Math.max(0, a) * fa; }
         begin(box);
-        // the robot's trail
-        g.setLineDash([2, 4]); g.strokeStyle = col.border;
-        g.beginPath(); trail.forEach(function (q, k) { k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke();
+        // occupancy grid
+        if (F.grid) {
+          g.fillStyle = col.text; A(0.022);
+          for (var k = 0; k < GW * GH; k++) if (seen[k] && occ[k] < 1) g.fillRect(gx0 + (k % GW) * CS, gy0 + Math.floor(k / GW) * CS, CS - 2, CS - 2);
+          g.fillStyle = col.muted;
+          for (k = 0; k < GW * GH; k++) if (occ[k] >= 1) { A(Math.min(0.42, 0.14 + occ[k] * 0.05)); g.fillRect(gx0 + (k % GW) * CS, gy0 + Math.floor(k / GW) * CS, CS - 2, CS - 2); }
+        }
+        // trail
+        A(1); g.setLineDash([2, 4]); g.strokeStyle = col.border;
+        g.beginPath(); trail.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke();
         g.setLineDash([]);
-        // the map
+        // scan points
         var live = 0;
         pts.forEach(function (q) {
           var age = reduce ? 0 : t - q[2], al = q[3] ? 1 - age / DFADE : 1 - age / FADE;
           if (al <= 0) return;
           live++;
-          g.globalAlpha = q[3] ? al : 0.25 + 0.75 * al;
+          var kk = epochs[q[4]].k;
+          A(q[3] ? al : 0.25 + 0.75 * al);
           g.fillStyle = q[3] ? col.accent : col.muted;
-          g.fillRect(q[0] - 1, q[1] - 1, 2, 2);
+          g.fillRect(q[0] - q[5] * (1 - kk) - 1, q[1] - q[6] * (1 - kk) - 1, 2, 2);
         });
-        g.globalAlpha = 1;
-        // the beam
-        if (!reduce) {
-          var hb = cast(pos[0], pos[1], ang, pc) || [pos[0] + 260 * Math.cos(ang), pos[1] + 260 * Math.sin(ang)];
-          g.save(); g.beginPath(); g.moveTo(pos[0], pos[1]);
-          g.arc(pos[0], pos[1], Math.hypot(hb[0] - pos[0], hb[1] - pos[1]), ang - 0.5, ang); g.closePath();
-          g.globalAlpha = 0.07; g.fillStyle = col.accent; g.fill(); g.restore();
-          g.globalAlpha = 0.55; g.strokeStyle = col.accent; line(pos[0], pos[1], hb[0], hb[1]); g.globalAlpha = 1;
+        // planned route + goal
+        if (path && path.length && (mode === 'explore' || mode === 'goto' || mode === 'return')) {
+          A(0.5); g.strokeStyle = col.accent; g.setLineDash([3, 4]);
+          g.beginPath(); g.moveTo(rb.x, rb.y); path.forEach(function (q) { g.lineTo(q[0], q[1]); }); g.stroke();
+          g.setLineDash([]);
         }
-        // the robot: a rounded body with a heading tick and the lidar on top
-        g.save(); g.translate(pos[0], pos[1]); g.rotate(head);
+        if (goal) {
+          A(0.9); g.strokeStyle = col.accent; circle(goal[0], goal[1], 5);
+          line(goal[0] - 8, goal[1], goal[0] + 8, goal[1]); line(goal[0], goal[1] - 8, goal[0], goal[1] + 8);
+        }
+        // detection box: corner brackets + label
+        if (det) {
+          A(0.9); g.strokeStyle = col.accent;
+          var c = 5;
+          [[det.x0, det.y0, 1, 1], [det.x1, det.y0, -1, 1], [det.x0, det.y1, 1, -1], [det.x1, det.y1, -1, -1]].forEach(function (q) {
+            line(q[0], q[1], q[0] + c * q[2], q[1]); line(q[0], q[1], q[0], q[1] + c * q[3]);
+          });
+          text('person ' + (0.82 + 0.15 * Math.min(1, det.n / 25)).toFixed(2), (det.x0 + det.x1) / 2, det.y0 - 9, col.accent, 'center');
+        }
+        // loop closure
+        if (closure && t - closure.t < 2.2) {
+          A(1 - (t - closure.t) / 2.2); g.strokeStyle = col.accent; g.setLineDash([2, 3]);
+          line(closure.from[0], closure.from[1], closure.at[0], closure.at[1]); g.setLineDash([]);
+          circle(closure.at[0], closure.at[1], 6);
+          text('loop closure', closure.at[0], closure.at[1] - 14, col.accent, 'center');
+        }
+        // beam
+        A(1);
+        var ex = rb.x + dr[0], ey = rb.y + dr[1];
+        if (!reduce && mode !== 'done') {
+          var hb = cast(rb.x, rb.y, ang, person(t)) || [rb.x + RANGE * Math.cos(ang), rb.y + RANGE * Math.sin(ang)];
+          g.save(); g.beginPath(); g.moveTo(ex, ey);
+          g.arc(ex, ey, Math.hypot(hb[0] - rb.x, hb[1] - rb.y), ang - 0.5, ang); g.closePath();
+          A(0.07); g.fillStyle = col.accent; g.fill(); g.restore();
+          A(0.55); g.strokeStyle = col.accent; line(ex, ey, hb[0] + dr[0], hb[1] + dr[1]);
+        }
+        // robot
+        A(1);
+        g.save(); g.translate(ex, ey); g.rotate(rb.h);
         g.fillStyle = col.bg; g.strokeStyle = col.text;
         g.beginPath(); g.moveTo(-7, -5); g.lineTo(5, -5); g.quadraticCurveTo(8, -5, 8, -2); g.lineTo(8, 2);
         g.quadraticCurveTo(8, 5, 5, 5); g.lineTo(-7, 5); g.closePath(); g.fill(); g.stroke();
         line(8, 0, 12, 0);
         g.restore();
-        g.fillStyle = col.accent; circle(pos[0], pos[1], 1.8, true);
-        text('slam · ' + live + ' pts', pos[0], pos[1] + 18, col.dim, 'center');
+        g.fillStyle = col.accent; circle(ex, ey, 1.8, true);
+        var label = F.explore ? (mode === 'done' ? 'mapped ✓ · new room' : 'explored ' + Math.round(explored() * 100) + '%')
+                  : 'slam · ' + live + ' pts';
+        if (near(t)) label = 'person ahead · slowing';
+        text(label, ex, ey + 18, col.dim, 'center');
+        g.globalAlpha = 1;
         end();
         return !reduce;
       }
     };
+    function near(t) { if (!det) return false; var pc = person(t); return Math.hypot(pc[0] - rb.x, pc[1] - rb.y) < 120; }
   }
 
   // ---------- layout + loop ----------
@@ -404,7 +637,7 @@
     cv.width = W * dpr; cv.height = H * dpr;
     cv.style.top = top + 'px';
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    boxes = []; scenes = [];
+    boxes = []; scenes = []; clickTargets = [];
     if (innerWidth < MIN_W) return;
     var m = document.querySelector('main').getBoundingClientRect(), cl = m.left + 24, cr = m.right - 24;
     var y0 = 0, y1 = H;
@@ -443,6 +676,16 @@
   addEventListener('resize', relayout);
   addEventListener('scroll', function () { if (uses('path')) kick(); }, { passive: true });
   addEventListener('mousemove', function (e) { if (uses('reach')) { mouse = [e.clientX, e.clientY + scrollY - TOP]; kick(); } }, { passive: true });
+  // clicks in a lidar room send its robot there (only with the "click" extra)
+  function toLocal(b, e) { return [b.side === 'L' ? (b.x0 + b.x1) - e.pageX : e.pageX, e.pageY - TOP]; }
+  addEventListener('click', function (e) {
+    clickTargets.forEach(function (ct) { var p = toLocal(ct.box, e); if (ct.hit(p)) ct.go(p); });
+  });
+  addEventListener('mousemove', function (e) {
+    if (!clickTargets.length) return;
+    var over = clickTargets.some(function (ct) { return ct.hit(toLocal(ct.box, e)); });
+    document.documentElement.style.cursor = over ? 'crosshair' : '';
+  }, { passive: true });
   new MutationObserver(function () { readColors(); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (document.fonts) document.fonts.ready.then(relayout);
   addEventListener('load', relayout);
