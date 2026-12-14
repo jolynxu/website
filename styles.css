@@ -291,8 +291,9 @@ main {
 .hl       { color: var(--accent); font-weight: 500; }
 
 /* ───────── Project rows ───────── */
-.rows { list-style: none; border-top: 1px solid var(--border); }
+.rows { list-style: none; }
 .rows li { border-bottom: 1px solid var(--border); }
+.rows li:last-child { border-bottom: 0; }   /* dividers only between projects */
 
 .row {
   position: relative;
