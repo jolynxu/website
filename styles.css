@@ -165,12 +165,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
   from { opacity: 0; filter: blur(10px); transform: scale(.985); }
 }
 
-/* ───────── Margin drawings (js/deco.js) ───────── */
-/* A canvas behind the page, from the intro down to just above the footer; it only
-   draws in the empty margins, and only on wide screens. */
-.deco { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; }
-@media (max-width: 1199px) { .deco { display: none; } }
-
 /* ───────── Layout ───────── */
 main {
   flex: 1;
@@ -292,6 +286,12 @@ main {
 /* ───────── Prose ───────── */
 .prose { max-width: 72ch; }
 .prose p + p { margin-top: 10px; }
+.prose a {
+  text-decoration: underline 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  text-underline-offset: 3px;
+  transition: color .15s, text-decoration-color .15s;
+}
+.prose a:hover { text-decoration-color: currentColor; }
 .hl       { color: var(--accent); font-weight: 500; }
 
 /* ───────── Project rows ───────── */
