@@ -406,6 +406,89 @@ main {
 .chip:hover .chip-val { color: var(--accent); }
 .chip:hover { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 
+/* ───────── Subpages (corgi/) ───────── */
+.bar .back { color: var(--muted); padding: 6px 10px; margin-left: -10px; border-radius: 4px; }
+.bar .back:hover { color: var(--bright); background: var(--surface); }
+.intro .photos { margin-top: 24px; }
+
+/* A page built around one centered photo row (title and link stay left, on
+   the column edge), with the group sitting in the middle of the window. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 56px;
+  padding-bottom: 72px;
+}
+
+/* A centered row of photos, all the same size. Three fill the text column
+   exactly; a longer set (four) spreads past it evenly on both sides, up to
+   the window's edge, and the photos shrink if the window is narrower. */
+.photos {
+  --pw: calc((min(var(--col), 100vw) - 48px - 24px) / 3);   /* one photo's width */
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: calc(100vw - 48px);
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.photos img {
+  display: block;
+  flex: 0 1 var(--pw);
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: zoom-in;
+}
+.photos img:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+
+/* A photo opened large over a blurred page */
+.zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: zoom-fade .2s ease both;
+}
+.zoom[hidden] { display: none; }
+.zoom:focus { outline: none; }
+.zoom img {
+  max-width: 92vw;
+  max-height: 88vh;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+@keyframes zoom-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .zoom { animation: none; } }
+
+/* "happy kuma" / "angry kuma" switch under the photos */
+.mood {
+  margin-top: 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--muted);
+  text-decoration: underline 1px var(--dim);
+  text-underline-offset: 3px;
+  transition: color .15s, text-decoration-color .15s;
+}
+.mood:hover { color: var(--accent); text-decoration-color: var(--accent); }
+
 /* ───────── Footer ───────── */
 .foot { border-top: 1px solid var(--border); }
 .foot-inner {
@@ -456,4 +539,15 @@ main {
   .facts > div { padding: 12px 0; }
   .facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
   .foot-inner { flex-direction: column; gap: 4px; padding: 18px 16px 24px; }
+  .bar .back { margin-left: -6px; padding: 6px; }
+  /* phones: photos stack in one column */
+  .photos {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: auto;
+    left: auto;
+    transform: none;
+  }
+  .photos img { width: 100%; }
+  .stage { justify-content: flex-start; padding-top: 40px; }
 }

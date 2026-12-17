@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kuma · Jolyn Xu</title>
+  <meta name="description" content="Kuma, my sister's corgi." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="kuma · Jolyn Xu" />
+  <meta property="og:description" content="Kuma, my sister's corgi." />
+  <meta property="og:url" content="https://jolynxu.com/corgi/" />
+  <meta property="og:image" content="https://jolynxu.com/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    // Set the theme before first paint: saved choice, else the system setting.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var light = window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = saved || (light ? 'light' : 'dark');
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="back" href="../#about">go back</a>
+      <span class="nav-marker" aria-hidden="true"></span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
+        <svg class="sunmoon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <mask id="moon-bite">
+            <rect width="24" height="24" fill="#fff" />
+            <circle class="bite" cx="14.3" cy="14.3" r="4.2" fill="#000" />
+          </mask>
+          <circle class="core" cx="12" cy="12" r="5" mask="url(#moon-bite)" />
+          <g class="rays">
+            <path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7" />
+          </g>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top" class="stage">
+    <section class="intro reveal">
+      <h1>kuma</h1>
+      <div class="photos" id="kuma-photos" aria-live="polite">
+        <img src="blowdry.jpg" width="1200" height="1600" decoding="async" tabindex="0"
+             alt="A corgi lying flat on a towel, pressed into a corner, glaring while someone points a hair dryer at it." />
+        <img src="camping.jpg" width="1200" height="1600" decoding="async" tabindex="0"
+             alt="A corgi on a red gingham picnic blanket, ears up, with a green tent behind." />
+        <img src="blanket.jpg" width="1200" height="1600" decoding="async" tabindex="0"
+             alt="A corgi tucked under a navy blanket on a gray couch, head on a pillow." />
+      </div>
+      <button class="mood" id="kuma-mood" type="button">happy kuma</button>
+    </section>
+  </main>
+
+  <!-- a photo opened large (kuma.js); click anywhere or press Esc to close -->
+  <div class="zoom" id="kuma-zoom" role="dialog" aria-modal="true" aria-label="Enlarged photo" hidden>
+    <img alt="" />
+  </div>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <span>© <span id="year">2026</span> Jolyn Xu</span>
+      <span>last updated <span id="updated">Dec 2026</span> <span class="dim">·</span> <a class="to-top" href="#top">back to top <span class="up">↑</span></a></span>
+    </div>
+  </footer>
+
+  <script src="../js/main.js"></script>
+  <script src="kuma.js"></script>
+</body>
+</html>
