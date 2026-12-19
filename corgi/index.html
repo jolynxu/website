@@ -27,9 +27,13 @@
 <body>
   <header class="bar">
     <div class="bar-inner">
-      <a class="back" href="../#about">go back</a>
+      <nav aria-label="Site">
+        <a href="../#about" data-c="blue">about</a>
+        <a href="../projects/" data-c="orange">projects</a>
+      </nav>
       <span class="nav-marker" aria-hidden="true"></span>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
+        <!-- One icon that morphs: sun in dark mode, moon in light mode -->
         <svg class="sunmoon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <mask id="moon-bite">
             <rect width="24" height="24" fill="#fff" />

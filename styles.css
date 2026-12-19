@@ -406,8 +406,6 @@ main {
 .chip:hover { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 
 /* ───────── Subpages (corgi/) ───────── */
-.bar .back { color: var(--muted); padding: 6px 10px; margin-left: -10px; border-radius: 4px; }
-.bar .back:hover { color: var(--bright); background: var(--surface); }
 .intro .photos { margin-top: 24px; }
 
 /* A page built around one centered photo row (title and link stay left, on
@@ -525,7 +523,6 @@ main {
   .facts > div { padding: 12px 0; }
   .facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
   .foot-inner { flex-direction: column; gap: 4px; padding: 18px 16px 24px; }
-  .bar .back { margin-left: -6px; padding: 6px; }
   /* phones: photos stack in one column */
   .photos {
     display: grid;
