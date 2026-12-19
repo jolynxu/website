@@ -52,7 +52,11 @@
   var bar = document.querySelector('.bar-inner');
   var marker = document.querySelector('.nav-marker');
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('.bar nav a'));
-  var sections = navLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  // a link to the page you're on (projects/) keeps the marker; otherwise it
+  // follows whichever in-page section (#about, #contact) is in view
+  var here = document.querySelector('.bar nav a[aria-current="page"]');
+  var sectionLinks = navLinks.filter(function (a) { return a.getAttribute('href').charAt(0) === '#'; });
+  var sections = sectionLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
   var colors = { blue: 'var(--accent)', orange: 'var(--accent2)', green: 'var(--green)' };
   var current = null;
 
@@ -65,12 +69,21 @@
     marker.style.setProperty('--mc', colors[a.dataset.c] || colors.blue);
     marker.classList.add('on');
   }
-  function update() {
+  function pick() {
+    if (here) return here;
+    var room = document.documentElement.scrollHeight - window.innerHeight;
+    // a page too short to scroll can't bring a section to the line: go by the link clicked
+    if (room <= 4) {
+      return sectionLinks.filter(function (a) { return a.getAttribute('href') === location.hash; })[0] || null;
+    }
     var line = window.innerHeight * 0.45, idx = -1;
     sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) idx = i; });
     // the last section may never reach the line, so count the bottom of the page as it
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) idx = sections.length - 1;
-    var a = navLinks[idx] || null;
+    if (window.scrollY > 0 && window.scrollY >= room - 4) idx = sections.length - 1;
+    return sectionLinks[idx] || null;
+  }
+  function update() {
+    var a = pick();
     if (a !== current) {
       navLinks.forEach(function (l) { l.classList.toggle('active', l === a); });
       current = a;
@@ -85,6 +98,7 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
+  window.addEventListener('hashchange', onScroll);
   update();
 
   /* ---------- last updated ---------- */

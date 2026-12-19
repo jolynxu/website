@@ -196,7 +196,6 @@ main {
   background: var(--c, var(--muted));
 }
 .label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.label .count { color: var(--c, var(--dim)); }
 .c-blue   { --c: var(--accent); }
 .c-orange { --c: var(--accent2); }
 .c-green  { --c: var(--green); }
@@ -209,6 +208,8 @@ main {
   line-height: 1.1;
   color: var(--bright);
 }
+
+.section-tight { margin-top: 24px; }
 
 /* Spec strip: three columns, label above value, hairlines between */
 .facts {
@@ -502,11 +503,6 @@ main {
   letter-spacing: .04em;
   color: var(--muted);
 }
-.foot .dim { color: var(--dim); }
-.to-top { color: var(--muted); }
-.to-top:hover { color: var(--accent); }
-.to-top .up { display: inline-block; transition: transform .2s; }
-.to-top:hover .up { transform: translateY(-2px); }
 
 /* ───────── Reveal ───────── */
 .js .reveal { opacity: 0; transform: translateY(8px); }
@@ -532,6 +528,7 @@ main {
   .bar nav a { padding: 6px 6px; }
   main { padding: 40px 16px 72px; }
   .section { margin-top: 44px; }
+  .section-tight { margin-top: 20px; }
   .row { grid-template-columns: 1fr; }
   .tags { justify-content: flex-start; max-width: none; }
   .demo-link { bottom: 12px; }   /* level with the tags line */

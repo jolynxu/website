@@ -30,10 +30,9 @@
 <body>
   <header class="bar">
     <div class="bar-inner">
-      <nav aria-label="Sections">
+      <nav aria-label="Site">
         <a href="#about" data-c="blue">about</a>
-        <a href="#projects" data-c="orange">projects</a>
-        <a href="#contact" data-c="green">contact</a>
+        <a href="projects/" data-c="orange">projects</a>
       </nav>
       <span class="nav-marker" aria-hidden="true"></span>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
@@ -52,7 +51,7 @@
     </div>
   </header>
 
-  <main id="top">
+  <main>
     <!-- Intro -->
     <section class="intro reveal">
       <h1>Jolyn Xu</h1>
@@ -81,65 +80,6 @@
       </div>
     </section>
 
-    <!-- Projects -->
-    <section id="projects" class="section reveal">
-      <h2 class="label c-orange">projects <span class="count">05</span></h2>
-      <ul class="rows">
-        <li>
-          <a class="row" href="https://github.com/jolynxu/bookmind" target="_blank" rel="noopener">
-            <span class="row-main">
-              <span class="row-head"><span class="row-title">BookMind</span><span class="kind blue">full-stack</span></span>
-              <span class="row-desc">Read, listen to, and ask questions about PDFs.</span>
-            </span>
-            <span class="tags"><span>next.js</span><span>fastapi</span><span>pgvector</span><span>docker</span></span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="demo-link" href="bookmind/">live demo <span class="go">→</span></a>
-        </li>
-        <li>
-          <a class="row" href="https://github.com/jolynxu/webcam-draw" target="_blank" rel="noopener">
-            <span class="row-main">
-              <span class="row-head"><span class="row-title">ASCII Christmas</span><span class="kind blue">computer vision</span></span>
-              <span class="row-desc">Decorate an ASCII Christmas tree with hand gestures.</span>
-            </span>
-            <span class="tags"><span>python</span><span>opencv</span><span>mediapipe</span></span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="demo-link" href="webcam-draw/">live demo <span class="go">→</span></a>
-        </li>
-        <li>
-          <a class="row" href="https://github.com/jolynxu/leetcode-logger" target="_blank" rel="noopener">
-            <span class="row-main">
-              <span class="row-head"><span class="row-title">LeetCode Logger</span><span class="kind blue">desktop app</span></span>
-              <span class="row-desc">A spaced-repetition logger for coding practice.</span>
-            </span>
-            <span class="tags"><span>python</span><span>flask</span><span>pywebview</span></span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-        <li>
-          <a class="row" href="https://github.com/jolynxu/focus-redirect" target="_blank" rel="noopener">
-            <span class="row-main">
-              <span class="row-head"><span class="row-title">Focus Redirect</span><span class="kind blue">extension</span></span>
-              <span class="row-desc">A browser extension that blocks distractions.</span>
-            </span>
-            <span class="tags"><span>javascript</span><span>webextensions</span></span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-        <li>
-          <a class="row" href="https://github.com/jolynxu/ascii-pomodoro" target="_blank" rel="noopener">
-            <span class="row-main">
-              <span class="row-head"><span class="row-title">ASCII Pomodoro</span><span class="kind blue">cli</span></span>
-              <span class="row-desc">A terminal pomodoro timer that blocks apps while you work.</span>
-            </span>
-            <span class="tags"><span>python</span><span>terminal graphics</span></span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-      </ul>
-    </section>
-
     <!-- Contact -->
     <section id="contact" class="section reveal">
       <h2 class="label c-green">contact</h2>
@@ -154,7 +94,7 @@
   <footer class="foot">
     <div class="foot-inner">
       <span>© <span id="year">2026</span> Jolyn Xu</span>
-      <span>last updated <span id="updated">Dec 2026</span> <span class="dim">·</span> <a class="to-top" href="#top">back to top <span class="up">↑</span></a></span>
+      <span>last updated <span id="updated">Dec 2026</span></span>
     </div>
   </footer>
 
