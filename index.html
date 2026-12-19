@@ -19,7 +19,6 @@
       var saved = localStorage.getItem('theme');
       var light = window.matchMedia('(prefers-color-scheme: light)').matches;
       document.documentElement.dataset.theme = saved || (light ? 'light' : 'dark');
-      document.documentElement.classList.add('js');
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,7 +52,7 @@
 
   <main>
     <!-- Intro -->
-    <section class="intro reveal">
+    <section class="intro">
       <h1>Jolyn Xu</h1>
       <dl class="facts">
         <div>
@@ -72,7 +71,7 @@
     </section>
 
     <!-- About -->
-    <section id="about" class="section reveal">
+    <section id="about" class="section">
       <h2 class="label c-blue">about</h2>
       <div class="prose">
         <p>hi! i'm a sophomore studying cs. my current interests are in robotics, computer vision, embedded systems, and machine learning.</p>
@@ -81,7 +80,7 @@
     </section>
 
     <!-- Contact -->
-    <section id="contact" class="section reveal">
+    <section id="contact" class="section">
       <h2 class="label c-green">contact</h2>
       <p class="prose">feel free to email me! i'm open to learning and discussing anything</p>
       <div class="chips">

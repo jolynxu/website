@@ -95,7 +95,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
 .bar nav a:hover { color: var(--bright); background: var(--surface); }
 .bar nav a.active { color: var(--bright); }
 
-/* Underline that slides to the section in view, in that section's colour */
+/* Underline that slides in under the current page's link, in that link's colour */
 .nav-marker {
   position: absolute;
   bottom: -1px;            /* sits on the bar's bottom hairline */
@@ -504,17 +504,8 @@ main {
   color: var(--muted);
 }
 
-/* ───────── Reveal ───────── */
-.js .reveal { opacity: 0; transform: translateY(8px); }
-.js .reveal.in {
-  opacity: 1;
-  transform: none;
-  transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .js .reveal { opacity: 1; transform: none; }
   .live-dot { animation: none; }
   .live-dot::after { display: none; }
   *, *::before, *::after { transition: none !important; }

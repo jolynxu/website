@@ -1,4 +1,4 @@
-// Theme toggle, fade-in reveals, and the nav marker under the current page.
+// Theme toggle, local time, and the nav marker under the current page.
 (function () {
   var root = document.documentElement;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,19 +33,6 @@
     var tick = function () { nyTime.textContent = ' · ' + fmt.format(new Date()).toLowerCase(); };
     tick();
     setInterval(tick, 30000);
-  }
-
-  /* ---------- reveal ---------- */
-  var reveals = document.querySelectorAll('.reveal');
-  if (still || !('IntersectionObserver' in window)) {
-    reveals.forEach(function (el) { el.classList.add('in'); });
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    reveals.forEach(function (el) { io.observe(el); });
   }
 
   /* ---------- active nav link + marker ---------- */

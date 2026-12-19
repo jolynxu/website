@@ -19,7 +19,6 @@
       var saved = localStorage.getItem('theme');
       var light = window.matchMedia('(prefers-color-scheme: light)').matches;
       document.documentElement.dataset.theme = saved || (light ? 'light' : 'dark');
-      document.documentElement.classList.add('js');
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,11 +51,11 @@
   </header>
 
   <main>
-    <section class="intro reveal">
+    <section class="intro">
       <h1>projects</h1>
     </section>
 
-    <section class="section section-tight reveal">
+    <section class="section section-tight">
       <ul class="rows">
         <li>
           <a class="row" href="https://github.com/jolynxu/bookmind" target="_blank" rel="noopener">
