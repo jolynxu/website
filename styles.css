@@ -95,7 +95,7 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
 .bar nav a:hover { color: var(--bright); background: var(--surface); }
 .bar nav a.active { color: var(--bright); }
 
-/* Underline that slides in under the current page's link, in that link's colour */
+/* Underline under the current page's link, in that link's colour */
 .nav-marker {
   position: absolute;
   bottom: -1px;            /* sits on the bar's bottom hairline */
@@ -105,8 +105,6 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
   border-radius: 2px;
   background: var(--mc, var(--accent));
   opacity: 0;
-  transition: transform .4s cubic-bezier(.4, 0, .2, 1), width .4s cubic-bezier(.4, 0, .2, 1),
-              background-color .4s, opacity .3s;
 }
 .nav-marker.on { opacity: 1; }
 
