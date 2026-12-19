@@ -1,4 +1,4 @@
-// Theme toggle, fade-in reveals, and nav highlighting for the section in view.
+// Theme toggle, fade-in reveals, and the nav marker under the current page.
 (function () {
   var root = document.documentElement;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,58 +48,29 @@
     reveals.forEach(function (el) { io.observe(el); });
   }
 
-  /* ---------- active nav link + sliding marker ---------- */
+  /* ---------- active nav link + marker ---------- */
+  // the marker sits under the link for the page you're on: "projects" on
+  // projects/ (aria-current), otherwise the first in-page link, "about"
   var bar = document.querySelector('.bar-inner');
   var marker = document.querySelector('.nav-marker');
-  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.bar nav a'));
-  // a link to the page you're on (projects/) keeps the marker; otherwise it
-  // follows whichever in-page section (#about, #contact) is in view
-  var here = document.querySelector('.bar nav a[aria-current="page"]');
-  var sectionLinks = navLinks.filter(function (a) { return a.getAttribute('href').charAt(0) === '#'; });
-  var sections = sectionLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var current = document.querySelector('.bar nav a[aria-current="page"]') ||
+                document.querySelector('.bar nav a[href^="#"]');
   var colors = { blue: 'var(--accent)', orange: 'var(--accent2)', green: 'var(--green)' };
-  var current = null;
 
-  function place(a) {
-    if (!a) { marker.classList.remove('on'); return; }
-    var pad = parseFloat(getComputedStyle(a).paddingLeft) || 0;
-    var x = a.getBoundingClientRect().left - bar.getBoundingClientRect().left + pad;
+  function place() {
+    if (!current || !marker) return;
+    var pad = parseFloat(getComputedStyle(current).paddingLeft) || 0;
+    var x = current.getBoundingClientRect().left - bar.getBoundingClientRect().left + pad;
     marker.style.transform = 'translateX(' + x + 'px)';
-    marker.style.width = (a.offsetWidth - pad * 2) + 'px';
-    marker.style.setProperty('--mc', colors[a.dataset.c] || colors.blue);
+    marker.style.width = (current.offsetWidth - pad * 2) + 'px';
+    marker.style.setProperty('--mc', colors[current.dataset.c] || colors.blue);
     marker.classList.add('on');
   }
-  function pick() {
-    if (here) return here;
-    var room = document.documentElement.scrollHeight - window.innerHeight;
-    // a page too short to scroll can't bring a section to the line: go by the link clicked
-    if (room <= 4) {
-      return sectionLinks.filter(function (a) { return a.getAttribute('href') === location.hash; })[0] || null;
-    }
-    var line = window.innerHeight * 0.45, idx = -1;
-    sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) idx = i; });
-    // the last section may never reach the line, so count the bottom of the page as it
-    if (window.scrollY > 0 && window.scrollY >= room - 4) idx = sections.length - 1;
-    return sectionLinks[idx] || null;
-  }
-  function update() {
-    var a = pick();
-    if (a !== current) {
-      navLinks.forEach(function (l) { l.classList.toggle('active', l === a); });
-      current = a;
-    }
-    place(current);
-  }
-  var queued = false;
-  function onScroll() {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; update(); });
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  window.addEventListener('hashchange', onScroll);
-  update();
+  if (current) current.classList.add('active');
+  place();
+  window.addEventListener('resize', place);
+  // the webfont can change the links' widths once it loads
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
 
   /* ---------- last updated ---------- */
   var updated = document.getElementById('updated');
