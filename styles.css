@@ -25,7 +25,7 @@
   --text:    #3a3a36;
   --bright:  #1f1f1d;
   --accent:  #3b6a99;
-  --glow:    #6b74e0;
+  --glow:    #4b54c6;
   --accent2: #a8762a;
   --green:   var(--accent2);
   --yellow:  var(--accent2);
@@ -290,7 +290,7 @@ main {
   transform: translateY(var(--sky-shift, 0));   /* parallax, set by sky.js */
 }
 
-/* Horizon glow: a periwinkle light low in the sky. It peaks right at
+/* Horizon glow: gold at the horizon fading up into periwinkle. It peaks right at
    the horizon and fades up into the sky and softly down into the ground.
    Visitors can switch it off from the header (data-glow="off"). */
 .hero::before {
@@ -304,14 +304,14 @@ main {
   pointer-events: none;
   transform: translateY(var(--sky-shift, 0));
   background: linear-gradient(to top, transparent,
-    color-mix(in srgb, var(--glow) 12%, transparent) 60px,
-    color-mix(in srgb, var(--glow) 4%, transparent) 55%, transparent);
+    color-mix(in srgb, var(--accent2) 11%, transparent) 60px,
+    color-mix(in srgb, var(--glow) 5%, transparent) 55%, transparent);
   transition: opacity .5s;
 }
-[data-theme="light"] .hero::before {
+[data-theme="light"] .hero::before {   /* daytime: just a periwinkle haze */
   background: linear-gradient(to top, transparent,
-    color-mix(in srgb, var(--glow) 13%, transparent) 60px,
-    color-mix(in srgb, var(--glow) 4%, transparent) 55%, transparent);
+    color-mix(in srgb, var(--glow) 9%, transparent) 60px,
+    color-mix(in srgb, var(--glow) 3%, transparent) 55%, transparent);
 }
 [data-glow="off"] .hero::before { opacity: 0; }
 
