@@ -37,6 +37,20 @@
     glowLabel();
   }
 
+  /* ---------- "more about me" / "less about me" ---------- */
+  var more = document.querySelector('.more');
+  if (more) {
+    var moreBody = document.getElementById(more.getAttribute('aria-controls'));
+    moreBody.inert = true;
+    more.addEventListener('click', function () {
+      var open = more.getAttribute('aria-expanded') !== 'true';
+      more.setAttribute('aria-expanded', open);
+      more.textContent = open ? 'less about me' : 'more about me';
+      moreBody.classList.toggle('open', open);
+      moreBody.inert = !open;
+    });
+  }
+
   /* ---------- year ---------- */
   document.getElementById('year').textContent = new Date().getFullYear();
 
