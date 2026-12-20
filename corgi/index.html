@@ -23,9 +23,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../styles.css?v=20261219e" />
 </head>
 <body>
+  <div class="construction" role="note">site is currently under construction! don't mind the awkward layout</div>
   <header class="bar">
     <div class="bar-inner">
       <nav aria-label="Site">
@@ -33,26 +34,34 @@
         <a href="../projects/" data-c="orange">projects</a>
       </nav>
       <span class="nav-marker" aria-hidden="true"></span>
-      <button class="glow-toggle" id="glow-toggle" type="button" aria-pressed="true" aria-label="Turn off the horizon glow">
-        <!-- a sun half set on the horizon; it sinks when the glow is off -->
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <g class="sun"><path d="M7 16a5 5 0 0 1 10 0" /><path d="M12 6.5v2M6.3 9.3l1.4 1.4M17.7 9.3l-1.4 1.4" /></g>
-          <path d="M4 16h16" />
-        </svg>
-      </button>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
-        <!-- One icon that morphs: sun in dark mode, moon in light mode -->
-        <svg class="sunmoon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <mask id="moon-bite">
-            <rect width="24" height="24" fill="#fff" />
-            <circle class="bite" cx="14.3" cy="14.3" r="4.2" fill="#000" />
-          </mask>
-          <circle class="core" cx="12" cy="12" r="5" mask="url(#moon-bite)" />
-          <g class="rays">
-            <path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7" />
-          </g>
-        </svg>
-      </button>
+      <div class="toggles">
+        <button class="glow-toggle" id="glow-toggle" type="button" aria-pressed="true" aria-label="Turn off the horizon glow">
+          <!-- a sun half risen over the horizon; it sets when the glow is off -->
+          <svg class="dusk" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <clipPath id="above-horizon"><rect width="24" height="16" /></clipPath>
+            <g clip-path="url(#above-horizon)">
+              <g class="sun">
+                <circle cx="12" cy="16" r="5" />
+                <path d="M12 6.6v2.2M5.4 9.4l1.5 1.5M18.6 9.4l-1.5 1.5" />
+              </g>
+            </g>
+            <path class="hz" d="M2.5 16h19" />
+          </svg>
+        </button>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme">
+          <!-- One icon that morphs: sun in dark mode, moon in light mode -->
+          <svg class="sunmoon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <mask id="moon-bite">
+              <rect width="24" height="24" fill="#fff" />
+              <circle class="bite" cx="14.3" cy="14.3" r="4.2" fill="#000" />
+            </mask>
+            <circle class="core" cx="12" cy="12" r="5" mask="url(#moon-bite)" />
+            <g class="rays">
+              <path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7" />
+            </g>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -86,8 +95,8 @@
     </div>
   </footer>
 
-  <script src="../js/main.js"></script>
-  <script src="../js/sky.js"></script>
+  <script src="../js/main.js?v=20261219e"></script>
+  <script src="../js/sky.js?v=20261219e"></script>
   <script src="kuma.js"></script>
 </body>
 </html>

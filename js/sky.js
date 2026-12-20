@@ -168,10 +168,17 @@
     var r = clamp(w * .05, 26, 60);          // while it shines
     // far enough in that its side rays (up to ~3.7r long as they flicker)
     // are mostly on screen
-    var x = Math.min(w * (narrow ? rand(.76, .8) : rand(.83, .86)), w - r * 3);
+    var x = Math.min(w * (narrow ? rand(.76, .8) : rand(.84, .87)), w - r * 2.7);
     // low in the sky, with room above it for its longest ray (its lower ray
     // can reach down into the ground)
     var y = Math.max(r * 3.8 + 8, Math.min(H() * rand(.62, .68), h - r * 3.6));
+    // on wider screens the headline's second line reaches the column's right
+    // edge, so the star sits in the gap between the headline and the facts
+    var head = hero.querySelector('.headline'), facts = hero.querySelector('.facts');
+    if (!narrow && head && facts) {
+      var top = canvas.getBoundingClientRect().top;
+      y = (head.getBoundingClientRect().bottom + facts.getBoundingClientRect().top) / 2 - top;
+    }
     // ...and vanishes up past the headline, to the left: on phones in the gap
     // above the headline, on wider screens a little above its first line
     var travel = Math.min(w * .55, 620);
