@@ -31,22 +31,23 @@
 }
 
 :root {
-  --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-  --sans: var(--mono);   /* one mono face throughout */
+  --mono:  'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --serif: 'EB Garamond', Garamond, Georgia, serif;
+  --sans:  var(--serif);   /* text in Garamond; labels, nav and tags stay mono */
   --col: 780px;
 }
 
 /* ───────── Base ───────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; overflow-x: clip; }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: 18px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
@@ -200,24 +201,46 @@ main {
 
 /* ───────── Intro ───────── */
 .intro h1 {
-  font-size: clamp(26px, 5vw, 32px);
-  font-weight: 500;
-  letter-spacing: -.02em;
-  line-height: 1.1;
+  font-size: clamp(38px, 7vw, 52px);
+  font-weight: 400;
+  letter-spacing: -.01em;
+  line-height: 1;
   color: var(--bright);
+}
+
+/* Home: a big editorial headline over a night sky with shooting stars */
+.hero { position: relative; isolation: isolate; }
+.intro h1.headline {
+  font-size: clamp(42px, 8.4vw, 68px);
+  line-height: .98;
+  letter-spacing: -.015em;
+  max-width: 13em;
+  text-wrap: balance;
+}
+.headline em { font-style: italic; color: var(--accent); }
+.sky {
+  position: absolute;
+  z-index: -1;
+  top: -52px;                       /* up to the header */
+  left: calc(50% - 50vw);           /* the whole window wide */
+  width: 100vw;
+  height: calc(100% + 52px + 40px);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+          mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
 .section-tight { margin-top: 24px; }
 
 /* Spec strip: three columns, label above value, hairlines between */
 .facts {
-  margin-top: 24px;
+  margin-top: 32px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.4;
 }
 .facts > div { padding: 12px 18px; }
 .facts > div:first-child { padding-left: 0; }
@@ -333,9 +356,9 @@ main {
 .kind.blue,  .kind.robotics { --k: var(--accent); }
 .kind.orange, .kind.autonomy { --k: var(--accent2); }
 .kind.other { --k: var(--text); }
-.row-title { color: var(--bright); font-weight: 500; transition: color .15s; }
+.row-title { color: var(--bright); font-size: 20px; font-weight: 500; line-height: 1.25; transition: color .15s; }
 .row:hover .row-title { color: var(--accent); }
-.row-desc { color: var(--muted); font-size: 12.5px; }
+.row-desc { color: var(--muted); font-size: 16.5px; }
 
 .tags {
   display: flex;
@@ -509,7 +532,8 @@ main {
 
 /* ───────── Small screens ───────── */
 @media (max-width: 640px) {
-  body { font-size: 13px; }
+  body { font-size: 17px; }
+  .sky { top: -40px; height: calc(100% + 40px + 32px); }
   .bar-inner { padding: 0 16px; gap: 12px; }
   .bar nav { margin-left: -6px; }
   .bar nav a { padding: 6px 6px; }
