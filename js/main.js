@@ -21,6 +21,22 @@
   });
   label();
 
+  /* ---------- horizon glow on/off ---------- */
+  var glowBtn = document.getElementById('glow-toggle');
+  function glowLabel() {
+    var on = root.dataset.glow !== 'off';
+    glowBtn.setAttribute('aria-pressed', on);
+    glowBtn.setAttribute('aria-label', on ? 'Turn off the horizon glow' : 'Turn on the horizon glow');
+  }
+  if (glowBtn) {
+    glowBtn.addEventListener('click', function () {
+      root.dataset.glow = root.dataset.glow === 'off' ? 'on' : 'off';
+      localStorage.setItem('glow', root.dataset.glow);
+      glowLabel();
+    });
+    glowLabel();
+  }
+
   /* ---------- year ---------- */
   document.getElementById('year').textContent = new Date().getFullYear();
 
