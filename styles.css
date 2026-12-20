@@ -97,6 +97,32 @@ a:focus-visible, button:focus-visible { outline: 1px solid var(--accent); outlin
 .bar nav a:hover { color: var(--bright); background: var(--surface); }
 .bar nav a.active { color: var(--bright); }
 
+/* Home: a white outline rocket, the first item in the nav, sized to the links'
+   text. No hover box like the links have: it turns gold and drifts up and to
+   the right, the way it points. */
+.bar nav { align-items: center; }
+.bar nav a.home {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  margin-right: 2px;
+  color: var(--bright);
+}
+.bar nav a.home:hover { color: var(--accent2); background: none; }
+.home svg {
+  display: block;
+  position: relative;
+  top: 1px;                       /* optically level with the links' text */
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .35s cubic-bezier(.3, 0, .2, 1);
+}
+.home:hover svg { transform: translate(1.5px, -1.5px); }
+
 /* "Under construction" strip above the header (temporary). It scrolls away;
    the header stays. --banner keeps the horizon at half the screen. */
 :root:has(.construction) { --banner: 28px; }
