@@ -510,10 +510,17 @@ main {
   white-space: nowrap;
 }
 
-.arrow {
+.arrow {               /* drawn, not the ↗ character, which phones turn into an emoji */
   position: absolute;
   right: 12px;
-  top: 12px;
+  top: 14px;
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   color: var(--dim);
   transition: transform .2s, color .2s;
 }
